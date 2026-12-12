@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>RunMusic OAuth Test</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #edf4f0; color: #173c34; font: 17px/1.5 system-ui, sans-serif }
+    main { max-width: 430px; margin: 8vh auto; padding: 24px; background: white; border-radius: 22px }
+    h1 { font-size: 1.65rem; line-height: 1.2 }
+    button { width: 100%; padding: 15px; border: 1px solid #12634e; border-radius: 12px;
+             font: inherit; font-weight: 600; margin-top: 12px; color: #10513f; background: white }
+    #allow { background: #12634e; color: white }
+    button:disabled { opacity: .45 }
+    small { color: #4a665e }
+  </style>
+</head>
+<body>
+<main>
+  <small>RunMusic OAuth Test</small>
+  <h1>Вернуть результат на часы?</h1>
+  <p id="message" role="status">Для проверки требуется JavaScript.</p>
+  <button id="allow" disabled>Разрешить</button>
+  <button id="deny" disabled>Отказать</button>
+</main>
+<script>
+"use strict";
+const query = new URLSearchParams(location.search);
+const state = query.get("state");
+const redirect = "http://localhost";
+const valid = ["client_id", "redirect_uri", "response_type", "state"].every(
+    key => query.getAll(key).length === 1
+) && query.get("client_id") === "runmusic-local-probe"
+  && query.get("redirect_uri") === redirect
+  && query.get("response_type") === "code"
+  && /^[0-9a-f]{32}$/i.test(state || "");
+
+const message = document.getElementById("message");
+const allow = document.getElementById("allow");
+const deny = document.getElementById("deny");
+function finish(key, value) {
+    allow.disabled = deny.disabled = true;
+    const result = new URL(redirect);
+    result.searchParams.set("state", state);
+    result.searchParams.set(key, value);
+    location.replace(result.href);
+}
+if (valid) {
+    message.textContent = "Проверка связи с Garmin Connect. На часы вернётся тестовый код или отказ. Вход в аккаунт не требуется.";
+    allow.onclick = () => finish("code", "probe-ok");
+    deny.onclick = () => finish("error", "access_denied");
+    allow.disabled = deny.disabled = false;
+} else {
+    message.textContent = "Запустите тест кнопкой START на часах и откройте новое уведомление Garmin Connect.";
+}
+</script>
+</body>
+</html>
